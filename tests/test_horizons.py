@@ -78,3 +78,32 @@ def test_frame_normalization():
     horizons = sxs.load("SXS:BBH:0308").horizons
     for v̂ in [horizons.nhat, horizons.lambdahat, horizons.ellhat]:
         assert np.allclose(np.linalg.norm(v̂, axis=1), 1.0, rtol=1e-14, atol=1e-14)
+
+
+def test_frame_orthonormality():
+    """Ensure that (n̂, λ̂, ℓ̂) is a right-handed orthonormal frame when the
+    separation changes in time (GitHub issue #213)"""
+    t = np.linspace(0.0, 2000.0, 20_001)
+    r = 20.0 * (1 - t / 4000.0) * (1 + 0.2 * np.cos(0.02 * t))  # inspiral + eccentricity
+    ϕ = 0.02 * t + 0.1 * np.sin(0.02 * t)
+    n⃗ = np.stack([r * np.cos(ϕ), r * np.sin(ϕ), np.zeros_like(t)], axis=1)
+    zeros, ones = np.zeros((t.size, 3)), np.ones(t.size)
+
+    def quantities(coord_center_inertial):
+        return sxs.horizons.HorizonQuantities(
+            time=t,
+            areal_mass=ones,
+            christodoulou_mass=ones,
+            coord_center_inertial=coord_center_inertial,
+            dimensionful_inertial_spin=zeros,
+            chi_inertial=zeros,
+        )
+
+    horizons = sxs.horizons.Horizons(A=quantities(-n⃗ / 2), B=quantities(n⃗ / 2))
+    n̂, λ̂, ℓ̂ = np.asarray(horizons.n̂), np.asarray(horizons.λ̂), np.asarray(horizons.ℓ̂)
+    i = slice(10, -10)  # avoid spline end effects in the derivative
+    assert np.allclose(np.linalg.norm(λ̂, axis=1), 1.0, rtol=1e-14, atol=1e-14)
+    assert np.allclose(np.einsum("ij,ij->i", n̂, λ̂)[i], 0.0, atol=1e-12)
+    assert np.allclose(np.cross(n̂, λ̂)[i], ℓ̂[i], atol=1e-12)
+    expected_λ̂ = np.stack([-np.sin(ϕ), np.cos(ϕ), np.zeros_like(t)], axis=1)
+    assert np.allclose(λ̂[i], expected_λ̂[i], atol=1e-8)

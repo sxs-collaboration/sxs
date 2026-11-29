@@ -427,7 +427,12 @@ class Horizons(object):
         post-Newtonian theory and similar treatments.
 
         """
+        # The time derivative of n̂ is the component of λ⃗ = dn⃗/dt orthogonal to n̂
+        # (divided by |n⃗|, which drops out on normalization).  λ⃗ itself also has a
+        # component along n̂ whenever the separation changes.
+        n̂ = self.n̂
         λ⃗ = self.λ⃗
+        λ⃗ = λ⃗ - n̂ * np.einsum("ij,ij->i", n̂, λ⃗)[:, np.newaxis]
         return λ⃗ / np.linalg.norm(λ⃗, axis=1)[:, np.newaxis]
 
     lambdahat = λ̂
