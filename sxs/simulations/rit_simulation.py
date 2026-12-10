@@ -9,7 +9,7 @@ from sxscatalog.utilities import consolidate_xyz_vectors
 from sxscatalog.simulations.rit_maya_simulations import _add_parameters_to_RIT
 
 rit_id_regex = r"(?P<rit_identifier>RIT:BBH:[0-9]+)"
-res_regex = r"(?P<res>n[0-9]+)"
+res_regex = r"(?P<res>.+)"
 rit_id_res_regex = rit_id_regex + rf"(?:{sep_regex}{res_regex})?"
 
 def rit_id_and_resolution_tag(r):
